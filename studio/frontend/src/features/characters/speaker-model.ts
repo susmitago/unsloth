@@ -60,6 +60,20 @@ export function routeSpeakerModel(
   return loaded ? { kind: "local", checkpoint: loaded.modelId, variant: loaded.ggufVariant ?? null } : { kind: "load" };
 }
 
+/** The model that answers a chat with one assistant when it is not the chat's own, so the composer can name it. */
+export function soloAnsweringModel(
+  assistant: Pick<Character, "model" | "assistant"> | null | undefined,
+  context: Parameters<typeof routeSpeakerModel>[1],
+): CharacterModel | null {
+  const own = speakerModelOf(assistant ?? undefined);
+  if (!own) return null;
+  const route = routeSpeakerModel(own.model, context);
+  if (route.kind === "external") return { id: route.checkpoint };
+  if (route.kind === "local") return route.variant ? { id: route.checkpoint, variant: route.variant } : { id: route.checkpoint };
+  // A send loads the assistant's own model; a preferred one is only suggested, and the chat's model answers.
+  return route.kind === "load" && !own.preferred ? own.model : null;
+}
+
 export function speakerModelLabel(model: CharacterModel | null | undefined, names?: ReadonlyMap<string, string>): string {
   if (!model?.id) return "";
   const name = names?.get(model.id) ?? compareModelDisplayName(model.id);

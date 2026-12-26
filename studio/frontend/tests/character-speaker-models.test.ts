@@ -216,6 +216,24 @@ test("a speaker model that cannot be loaded falls back to the chat's model with 
   });
 });
 
+test("the composer names the model that answers for a solo assistant", () => {
+  const { soloAnsweringModel } = speakerModel;
+  const a = buildExternalModelId("conn-1", "mistral-large-latest");
+  const b = buildExternalModelId("conn-2", "gpt-6.1");
+  const own = (id: string, variant?: string) => ({ model: variant ? { id, variant } : { id }, assistant: {} }) as never;
+  const hint = (preferredModel: string) => ({ model: null, assistant: { preferredModel } }) as never;
+  // Its connected model, over the loaded local model and over another connected model picked elsewhere.
+  assert.deepEqual(soloAnsweringModel(own(a), context()), { id: a });
+  assert.deepEqual(soloAnsweringModel(own(a), context({ chatCheckpoint: b, chatVariant: null })), { id: a });
+  // The chat's own model answers: its connection is gone, it is the same model, or there is nothing to choose.
+  assert.equal(soloAnsweringModel(own(a), context({ externalAvailable: () => false })), null);
+  assert.equal(soloAnsweringModel(own(a), context({ chatCheckpoint: a, chatVariant: null })), null);
+  assert.equal(soloAnsweringModel(null, context()), null);
+  // A model of its own is loaded by the send; a preferred one is only suggested.
+  assert.deepEqual(soloAnsweringModel(own("org/other", "Q8_0"), context()), { id: "org/other", variant: "Q8_0" });
+  assert.equal(soloAnsweringModel(hint("org/other:Q8_0"), context()), null);
+});
+
 test("the picker's value round-trips saved models: local quants, paths, connections and the chat's model", () => {
   const { speakerModelValue, speakerModelFromValue } = speakerModel;
   const connection = buildExternalModelId("conn-1", "gpt-6.1");

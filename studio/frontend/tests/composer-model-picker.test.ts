@@ -1174,7 +1174,7 @@ test("Compare and the API page always show the picker's dropdown chevron", () =>
   );
   assert.equal(
     picker.match(
-      /\{\(chosenName \|\| modelLoading \|\| pending\) && !pane \? null : \(\s*<HugeiconsIcon\s*icon=\{ChevronDownStandardIcon\}/g,
+      /\{\(chipName \|\| modelLoading \|\| pending\) && !pane \? null : \(\s*<HugeiconsIcon\s*icon=\{ChevronDownStandardIcon\}/g,
     )?.length,
     1,
   );
@@ -1934,7 +1934,7 @@ test("a model with no logo of its own shows a letter tile from its name", () => 
   const logo = readSrc("features/chat/api-provider-logo.tsx");
   assert.match(logo, /if \(!src && letter\) \{\s+return \(\s+<LetterTile/);
   assert.match(picker, /\) : hasRowMark\(row\) \? \(/);
-  assert.equal(picker.match(/chosenName && chosenEjectable \? \(/g)?.length, 1);
+  assert.equal(picker.match(/chosenName && chosenEjectable && !answering \? \(/g)?.length, 1);
   assert.equal(
     picker.match(
       /: "-my-0\.5 -mr-1\.5 w-0 overflow-hidden group-hover\/chip:-mx-0\.5 group-hover\/chip:w-\[calc\(18px\*var\(--ui-space-scale,1\)\)\]"/g,
@@ -2016,7 +2016,8 @@ test("a connected model in use offers eject, which clears the pick", () => {
     picker,
     /const chosenExternal =\s+!pane && Boolean\(checkpoint && isExternalModelId\(checkpoint\)\);\s+const chosenEjectable = chosenLoaded \|\| chosenExternal;/,
   );
-  assert.equal(picker.match(/chosenName && chosenEjectable \?/g)?.length, 1);
+  // Not while the chip names an assistant's own model: the eject would act on the chat's.
+  assert.equal(picker.match(/chosenName && chosenEjectable && !answering \?/g)?.length, 1);
   assert.match(picker, /\(chosenEjectable \|\| loadedModels\.length > 0\)/);
   assert.match(picker, /!pending && chosenEjectable && !modelLoading/);
   assert.match(
